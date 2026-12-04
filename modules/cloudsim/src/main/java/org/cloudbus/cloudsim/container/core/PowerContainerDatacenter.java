@@ -279,7 +279,7 @@ public class PowerContainerDatacenter extends ContainerDatacenter {
         int numberOfActiveHosts =0;
         /** Remove completed VMs **/
         for (PowerHost host : this.<PowerHost>getHostList()) {
-            for (GuestEntity vm : host.getCompletedVms()) {
+            for (GuestEntity vm : host.getVmsWithoutContainers()) {
                 getVmAllocationPolicy().deallocateHostForGuest(vm);
                 getVmList().remove(vm);
                 Log.println(String.format("VM #%d has been deallocated from host #%d", vm.getId(), host.getId()));

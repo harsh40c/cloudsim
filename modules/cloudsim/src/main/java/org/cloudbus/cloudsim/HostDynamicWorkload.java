@@ -133,37 +133,56 @@ public class HostDynamicWorkload extends Host {
 	}
 
 	/**
-	 * Gets the completed vms.
+	 * Gets the completed VMs: VMs that no longer request any MIPS, i.e. whose cloudlets
+	 * have finished. VMs in migration or in waiting state are skipped. Used by
+	 * {@link org.cloudbus.cloudsim.power.PowerDatacenter} and
+	 * {@link org.cloudbus.cloudsim.power.PowerDatacenterNonPowerAware}.
+	 * <p>
+	 * A VM that hosts no nested guests (containers) is <b>not</b> completed for that
+	 * reason alone: plain VMs never host containers. Container datacenters use
+	 * {@link #getVmsWithoutContainers()} instead.
 	 *
 	 * @return the completed vms
 	 */
 	public List<GuestEntity> getCompletedVms() {
 		List<GuestEntity> vmsToRemove = new ArrayList<>();
 		for (GuestEntity guest : getGuestList()) {
-			if (guest.isInMigration()) {
+			if (isMigratingOrWaiting(guest)) {
 				continue;
 			}
-			// If vm is in waiting state then don't kill it yet !!!!!!!!!
-			if (guest instanceof VirtualEntity vm && vm.isInWaiting()) {
-				continue;
-			}
-
 			if (guest.getCurrentRequestedTotalMips() == 0) {
 				vmsToRemove.add(guest);
-			}
-
-			if (guest instanceof VirtualEntity vm && vm.getNumberOfGuests()==0) {
-				vmsToRemove.add(vm);
 			}
 		}
 		return vmsToRemove;
 	}
 
 	/**
-	 * Gets the completed vms.
+	 * Gets the VMs that host no containers (nested guests) any more. VMs in migration or
+	 * in waiting state are skipped. Used by container datacenters
+	 * ({@link org.cloudbus.cloudsim.container.core.PowerContainerDatacenter}), where a VM
+	 * is removed once its containers are gone.
 	 *
-	 * @return the completed vms
+	 * @return the vms without containers
 	 */
+	public List<GuestEntity> getVmsWithoutContainers() {
+		List<GuestEntity> vmsToRemove = new ArrayList<>();
+		for (GuestEntity guest : getGuestList()) {
+			if (isMigratingOrWaiting(guest)) {
+				continue;
+			}
+			if (guest instanceof VirtualEntity vm && vm.getNumberOfGuests() == 0) {
+				vmsToRemove.add(vm);
+			}
+		}
+		return vmsToRemove;
+	}
+
+	private static boolean isMigratingOrWaiting(GuestEntity guest) {
+		// If vm is in waiting state then don't kill it yet
+		return guest.isInMigration() || (guest instanceof VirtualEntity vm && vm.isInWaiting());
+	}
+
 	public int getNumberOfGuests() {
 		int numberofContainers = 0;
 
