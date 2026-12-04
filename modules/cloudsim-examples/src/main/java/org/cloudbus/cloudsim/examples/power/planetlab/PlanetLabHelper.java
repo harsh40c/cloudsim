@@ -3,6 +3,8 @@ package org.cloudbus.cloudsim.examples.power.planetlab;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 import org.cloudbus.cloudsim.Cloudlet;
@@ -45,6 +47,12 @@ public class PlanetLabHelper {
 
 		File inputFolder = new File(inputFolderName);
 		File[] files = inputFolder.listFiles();
+		if (files == null) {
+			throw new FileNotFoundException("Workload folder not found: " + inputFolderName);
+		}
+		// listFiles() has no defined order (Linux and Windows differ), and VM i gets
+		// trace files[i], so sort by name to make runs identical on every machine.
+		Arrays.sort(files, Comparator.comparing(File::getName));
 
 		for (int i = 0; i < files.length; i++) {
 			Cloudlet cloudlet = null;
