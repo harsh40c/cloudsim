@@ -96,4 +96,45 @@ public class HostDynamicWorkloadTest {
 		assertEquals((MIPS / 5) / MIPS, host.getMaxUtilizationAmongGuestsPes(vm1), 0.001);
 	}
 
+	/**
+	 * Regression test: a plain VM (one that hosts no containers) whose cloudlet still
+	 * requests MIPS must not be reported as completed. In 7.0/7.0.1, getCompletedVms()
+	 * also removed every VM with zero nested guests, so all VMs of the PlanetLab power
+	 * examples were deallocated after the first scheduling interval and the 24 h
+	 * simulation stopped at about 600 s.
+	 */
+	@Test
+	public void testGetCompletedVmsKeepsRunningVmWithoutContainers() {
+		Vm vm = new Vm(0, 0, MIPS, 1, 0, 0, 0, "", new CloudletSchedulerDynamicWorkload(MIPS, 1));
+		assertTrue(host.guestCreate(vm));
+		vm.setBeingInstantiated(false); // requested MIPS now come from the cloudlet
+
+		Cloudlet cloudlet = new Cloudlet(0, 1_000_000, 1, 0, 0,
+				new UtilizationModelFull(), new UtilizationModelNull(), new UtilizationModelNull());
+		cloudlet.setResourceParameter(0, 0, 0);
+		vm.getCloudletScheduler().cloudletSubmit(cloudlet, 0);
+
+		assertEquals(0, vm.getNumberOfGuests());
+		assertTrue(vm.getCurrentRequestedTotalMips() > 0);
+		assertTrue(host.getCompletedVms().isEmpty());
+	}
+
+	@Test
+	public void testGetCompletedVmsReturnsIdleVmOnce() {
+		Vm vm = new Vm(0, 0, MIPS, 1, 0, 0, 0, "", new CloudletSchedulerDynamicWorkload(MIPS, 1));
+		assertTrue(host.guestCreate(vm));
+		vm.setBeingInstantiated(false); // no cloudlet, so no requested MIPS
+
+		assertEquals(0, vm.getCurrentRequestedTotalMips(), 0);
+		assertEquals(List.of(vm), host.getCompletedVms());
+	}
+
+	@Test
+	public void testGetVmsWithoutContainers() {
+		Vm vm = new Vm(0, 0, MIPS, 1, 0, 0, 0, "", new CloudletSchedulerDynamicWorkload(MIPS, 1));
+		assertTrue(host.guestCreate(vm));
+
+		assertEquals(List.of(vm), host.getVmsWithoutContainers());
+	}
+
 }
